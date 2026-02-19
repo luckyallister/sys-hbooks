@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+	xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<munit:config name="post-sales-test-suite.xml" />
+	<munit:test name="post-sales-test-suite-sys-hbooks-valid_payload" doc:id="2e61c00a-1003-4d27-85a6-850ccef08d82" description="Test" >
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when Insert into Sales" doc:id="17e48d40-6e77-4ea8-b9a3-7434471862aa" processor="db:insert">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Insert into Sales" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="cf704e0a-9295-4d1e-9c88-2654a445d7e9" attributeName="doc:id" />
+					<munit-tools:with-attribute whereValue="hb-server-Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value="#[{}]" mediaType="application/json" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Mock when Bulk insert into Sales Items" doc:id="26ae7986-3771-4f67-9c80-95b234c320c2" processor="db:bulk-insert">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Bulk insert into Sales Items" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="0034eed7-0559-44b5-a32d-a2c219c2f979" attributeName="doc:id" />
+					<munit-tools:with-attribute whereValue="hb-server-Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value="#[{}]" mediaType="application/json" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:spy doc:name="Spy Prepare sale_entry and sale_items" doc:id="de292eeb-e585-4ff8-9e89-a725d55d6e15" processor="ee:transform">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Prepare sale_entry and sale_items" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="f948199c-f182-4ff6-be92-0492e46ac4c1" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+				<munit-tools:after-call >
+					<munit-tools:assert-that doc:name="Assert value of sale_entry" doc:id="c53d32db-6f2e-448d-9c90-a56f654fff57" is="#[MunitTools::equalTo(readUrl('classpath://post_sales/sales_after.json'))]" expression="#[vars.sale_entry]" message="Mismatch on Sales Entry"/>
+					<munit-tools:assert-that doc:name="Assert value of sale_items" doc:id="ce2dde83-b198-4aa0-af64-bb727d90796d" expression="#[vars.sale_items]" is="#[MunitTools::equalTo(readUrl('classpath://post_sales/sales_items_after.json'))]" message="Mismatch on Sales Items"/>
+				</munit-tools:after-call>
+			</munit-tools:spy>
+		</munit:behavior>
+		<munit:execution >
+			<ee:transform doc:name="Transform Message" doc:id="6538907d-a375-4be9-be89-b72cd4dd84bc" >
+				<ee:message >
+					<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+readUrl('classpath://post_sales/sales_entry_sample.json')]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+			<flow-ref doc:name="sys-hbooks-post-salesFlow" doc:id="7f92e452-ffe7-4db0-a9da-41bc203111f1" name="sys-hbooks-post-salesFlow" />
+		</munit:execution>
+		<munit:validation>
+			<munit-tools:assert-equals doc:name="Assert payload" doc:id="f5053210-6d08-40e1-9677-98ffbbe65f12" actual="#[payload]" expected="#[{}]"/>
+			<munit-tools:verify-call doc:name="Verify call END - sys-hbooks-post-salesFlow" doc:id="2ef1d5fa-3383-4313-a615-a9e35ec9f4ba" processor="logger" atLeast="1">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="INFO" attributeName="level" />
+					<munit-tools:with-attribute whereValue="END - sys-hbooks-post-salesFlow" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="b09a7a44-0191-4f5c-8a7e-6216d31f2f2b" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+		</munit:validation>
+	</munit:test>
+	<munit:test name="post-sales-test-suite-sys-hbooks-invalid_payload" doc:id="72dff95f-8a74-4947-9fff-77ae419ec46a" description="Test" >
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when Insert into Sales" doc:id="9317568d-a2bc-4396-ba44-8ba20d9ea971" processor="db:insert" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Insert into Sales" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="cf704e0a-9295-4d1e-9c88-2654a445d7e9" attributeName="doc:id" />
+					<munit-tools:with-attribute whereValue="hb-server-Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value="#[{}]" mediaType="application/json" />
+					<munit-tools:error typeId="MULE:EXPRESSION" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<ee:transform doc:name="Prepare payload" doc:id="709cc146-108e-479a-90dc-30d62876c4e0" >
+				<ee:message >
+					<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+readUrl('classpath://post_sales/sales_entry_sample_invalid.json')]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+			<try doc:name="Try" doc:id="d5e3173e-9c3a-4117-bcb0-3b81194fa593" >
+				<flow-ref doc:name="sys-hbooks-post-salesFlow" doc:id="6a74eb57-f521-4f8a-90df-04349140e4c4" name="sys-hbooks-post-salesFlow" />
+				<error-handler >
+					<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="332bfea8-7127-4ef2-86ce-40f3c08f1604" />
+				</error-handler>
+			</try>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:verify-call doc:name="Verify call END - sys-hbooks-post-salesFlow" doc:id="9df6f851-e7bc-47b6-8e7f-aaf1cbbc72e0" processor="logger" atLeast="1" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="ERROR" attributeName="level" />
+					<munit-tools:with-attribute whereValue="ERROR: Log Message" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="1d1a90db-8518-4781-9b77-ca75bccb315a" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+		</munit:validation>
+	</munit:test>
+	<munit:test name="post-sales-test-suite-sys-hbooks-invalid_payload_sales-items" doc:id="856162a7-cf16-484b-ad67-c1d1e909a0eb" description="Test" >
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Mock when Insert into Sales" doc:id="813c0cf2-217b-44c5-ab24-a6f368337e0c" processor="db:insert" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Insert into Sales" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="cf704e0a-9295-4d1e-9c88-2654a445d7e9" attributeName="doc:id" />
+					<munit-tools:with-attribute whereValue="hb-server-Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value="#[{}]" mediaType="application/json" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Mock when Bulk insert into Sales Items" doc:id="786fbb22-be98-4ddb-94a1-b112f6b3f653" processor="db:bulk-insert" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Bulk insert into Sales Items" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="0034eed7-0559-44b5-a32d-a2c219c2f979" attributeName="doc:id" />
+					<munit-tools:with-attribute whereValue="hb-server-Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value="#[{}]" mediaType="application/json" />
+					<munit-tools:error typeId="MULE:EXPRESSION" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<ee:transform doc:name="Prepare payload" doc:id="ad8b9fdc-dfc6-407b-bd0c-56d2f781a26e" >
+				<ee:message >
+					<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+readUrl('classpath://post_sales/sales_entry_sample_invalid2.json')]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+			<try doc:name="Try" doc:id="2a617d67-48d3-4df2-9d8a-d2fe3b067745" >
+				<flow-ref doc:name="sys-hbooks-post-salesFlow" doc:id="e4577568-ebc8-45ec-8883-5603581871dc" name="sys-hbooks-post-salesFlow" />
+				<error-handler >
+					<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="23f137f4-cbb4-4fd2-9e9c-ffc5aa1ab8e4" />
+				</error-handler>
+			</try>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:verify-call doc:name="Verify call END - sys-hbooks-post-salesFlow" doc:id="c931cc1c-0b71-42fe-a1d4-e3c8d0adc919" processor="logger" atLeast="1" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="ERROR" attributeName="level" />
+					<munit-tools:with-attribute whereValue="ERROR: Log Message" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="1d1a90db-8518-4781-9b77-ca75bccb315a" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+		</munit:validation>
+	</munit:test>
+
+
+</mule>

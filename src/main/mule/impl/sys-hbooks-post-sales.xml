@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+	<flow name="sys-hbooks-post-salesFlow" doc:id="50e31668-e7f6-46c6-a07b-bb4ae9e61d52" >
+		<logger level="INFO" doc:name="START - sys-hbooks-post-salesFlow" doc:id="dc439857-05b9-4997-b116-7e18bb84d050" message='#[{&#10;	correlationId: vars.contextInfo.correlationId,&#10;	message: "START - sys-hbooks-post-salesFlow"&#10;}]' />
+		<ee:transform doc:name="Prepare sale_entry and sale_items" doc:id="f948199c-f182-4ff6-be92-0492e46ac4c1" >
+			<ee:message >
+			</ee:message>
+			<ee:variables >
+				<ee:set-variable variableName="sale_entry" ><![CDATA[%dw 2.0
+output application/json
+---
+{
+    transactionId: payload.transactionId,
+    source: payload.source,
+    customerName: payload.customerName,
+    deliveryAddress: payload.deliveryAddress,
+    customerAge: payload.customerAge,
+    customerGender: payload.customerGender,
+    customerContact: payload.customerContact,
+    totalAmount: payload.totalAmount,
+    paymentType: payload.paymentType,
+    transactionDate:payload.transactionDate
+}]]></ee:set-variable>
+				<ee:set-variable variableName="sale_items" ><![CDATA[%dw 2.0
+output application/json
+---
+payload.items map {
+	itemId: $.itemId,
+    transactionId: payload.transactionId,
+    name: $.name,
+    price: $.price,
+    quantity: $.quantity,
+}]]></ee:set-variable>
+			</ee:variables>
+		</ee:transform>
+		<logger level="DEBUG" doc:name="FLOW - Log sales_entry and sale_items (DEBUG)" doc:id="94900091-0864-458b-a359-094507f866e8" message='#[{&#10;	sales_entry: vars.sales_entry,&#10;	sale_items : vars.sale_items&#10;}]' category="api.debug.log"/>
+		<db:insert doc:name="Insert into Sales" doc:id="cf704e0a-9295-4d1e-9c88-2654a445d7e9" config-ref="hb-server-Database_Config">
+			<db:sql ><![CDATA[INSERT into Sales (
+transaction_id, 
+source, 
+customer_name, 
+delivery_address, 
+customer_contact,
+customer_age,
+customer_gender,
+total_amount,
+payment_type,
+transaction_date
+)
+
+VALUES 
+(
+    :transactionId,
+    :source,
+    :customerName,
+    :deliveryAddress,
+    :customerContact,
+    :customerAge,
+    :customerGender,
+    :totalAmount,
+    :paymentType,
+    :transactionDate
+)
+]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+		transactionId:vars.sale_entry.transactionId,
+        source:vars.sale_entry.source,
+        customerName:vars.sale_entry.customerName,
+        deliveryAddress:vars.sale_entry.deliveryAddress,
+        customerAge:vars.sale_entry.customerAge,
+        customerGender:vars.sale_entry.customerGender,
+        customerContact:vars.sale_entry.customerContact,
+        totalAmount:vars.sale_entry.totalAmount,
+        paymentType:vars.sale_entry.paymentType,
+        transactionDate:vars.sale_entry.transactionDate
+}]]]></db:input-parameters>
+		</db:insert>
+		<db:bulk-insert doc:name="Bulk insert into Sales Items" doc:id="0034eed7-0559-44b5-a32d-a2c219c2f979" config-ref="hb-server-Database_Config">
+			<db:bulk-input-parameters ><![CDATA[#[vars.sale_items]]]></db:bulk-input-parameters>
+			<db:sql ><![CDATA[INSERT into sales_items (
+item_id,
+transaction_id, 
+product_name,
+price,
+quantity
+)
+
+VALUES 
+(
+    :itemId,
+    :transactionId,
+    :name,
+    :price,
+    :quantity
+)]]></db:sql>
+		</db:bulk-insert>
+		<set-payload value="#[{}]" doc:name="Set Payload" doc:id="04e45e59-8b94-4da3-89de-186104282506" />
+		<logger level="INFO" doc:name="END - sys-hbooks-post-salesFlow" doc:id="b09a7a44-0191-4f5c-8a7e-6216d31f2f2b" message='#[{&#10;	correlationId: vars.contextInfo.correlationId,&#10;	message: "END - sys-hbooks-post-salesFlow"&#10;}]' />
+		<error-handler >
+			<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="1eb43316-231b-4a14-b6aa-01f7c2e32b30" type="ANY" >
+				<logger level="ERROR" doc:name="ERROR: Log Message" doc:id="1d1a90db-8518-4781-9b77-ca75bccb315a" message='#[output application/json&#10;---&#10;{&#10;	message: error.errorMessage.payload default "An unexpected error occured: $(error.description)",&#10;	correlationId: vars.contextInfo.correlationId&#10;}]' />
+				<set-payload value='#[output application/json&#10;---&#10;error.errorMessage.payload default "An unexpected error occured: $(error.description)"]' doc:name="Set Payload" doc:id="13b10f70-d510-4560-8f11-4a9b89c6a7b3" />
+			</on-error-propagate>
+		</error-handler>
+	</flow>
+</mule>

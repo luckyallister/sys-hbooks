@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd ">
+    <flow name="sys-hbooks-main">
+        <http:listener config-ref="sys-hbooks-httpListenerConfig" path="/api/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <ee:transform doc:name="Extract Context" doc:id="67c1a1c6-f4c0-43ae-8b1f-c21f1f9a80ce">
+            <ee:message />
+            <ee:variables>
+                <ee:set-variable variableName="contextInfo"><![CDATA[%dw 2.0
+output application/json
+---
+{
+	trasactionId: attributes.headers."x-transaction-id" default correlationId,
+	correlationId: correlationId,
+	clientApp: authentication.properties.clientName default "NOT_FOUND",
+	requestUri: attributes.requestUri,
+	method: attributes.method
+}]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <apikit:router config-ref="sys-hbooks-config" />
+        <error-handler ref="sys-hbooks-globalError_Handler" />
+    </flow>
+    <flow name="sys-hbooks-console">
+        <http:listener config-ref="sys-hbooks-httpListenerConfig" path="/console/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:body>#[payload]</http:body>
+                <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:console config-ref="sys-hbooks-config" />
+        <error-handler>
+            <on-error-propagate type="APIKIT:NOT_FOUND">
+                <ee:transform doc:name="Transform Message">
+                    <ee:message>
+                        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{message: "Resource not found"}]]></ee:set-payload>
+                    </ee:message>
+                    <ee:variables>
+                        <ee:set-variable variableName="httpStatus">404</ee:set-variable>
+                    </ee:variables>
+                </ee:transform>
+            </on-error-propagate>
+        </error-handler>
+    </flow>
+    <flow name="get:\v1.0\about:sys-hbooks-config">
+        <logger level="INFO" doc:name="START - GET  \v1.0\about" doc:id="af23fdbf-ebaa-4fb0-9f65-2cc90dc8491e" message="#[{&#xA; context: vars.contextInfo,&#xA; message: &quot;START - GET  \v1.0\about&quot; &#xA;}]" />
+        <flow-ref doc:name="sys-hbooks-aboutFlow" doc:id="954ab3ff-91c0-4668-9a19-fe08bfb5b0ac" name="sys-hbooks-aboutFlow" />
+        <logger level="INFO" doc:name="END - GET  \v1.0\about" doc:id="73e987b9-e959-44e6-ab3b-c3c0ad566b0c" message="#[{&#xA; context: vars.contextInfo,&#xA; message: &quot;END - GET  \v1.0\about&quot; &#xA;}]" />
+    </flow>
+    <flow name="get:\v1.0\getSales\(transactionId):sys-hbooks-config">
+        <logger level="INFO" doc:name="START - GET  \v1.0\getSales\(transactionId)" doc:id="23661169-9372-4613-b1ec-e929ea907edf" message="#[{&#xA; context: vars.contextInfo,&#xA; message: &quot;START - GET  \v1.0\getSales\(transactionId)&quot; &#xA;}]" />
+        <ee:transform doc:name="Prepare transactionId">
+            <ee:variables>
+                <ee:set-variable variableName="transactionId">attributes.uriParams.'transactionId'</ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+        <flow-ref doc:name="sys-hbooks-get-salesMainFlow" doc:id="08176c8e-1a54-4fc9-a5d9-a21264a6122f" name="sys-hbooks-get-salesMainFlow" />
+        <logger level="INFO" doc:name="END - GET  \v1.0\getSales\(transactionId)" doc:id="5091d25a-0bad-4412-baed-1c64d77050ad" message="#[{&#xA; correlationId: vars.contextInfo.correlationId,&#xA; message: &quot;END - GET  \v1.0\getSales\(transactionId)&quot;&#xA;}]" />
+    </flow>
+    <flow name="post:\v1.0\postSales:application\json:sys-hbooks-config">
+        <logger level="INFO" doc:name="START - POST \v1.0\postSale" doc:id="2a4dd13e-6ad4-4eb5-b95a-08f5fc56085a" message="#[{&#xA; context: vars.contextInfo,&#xA; message: &quot;START - POST \v1.0\postSale&quot; &#xA;}]" />
+        <flow-ref doc:name="sys-hbooks-post-salesFlow" doc:id="2532e04a-5a43-4d99-a21e-ca5d895cb9de" name="sys-hbooks-post-salesFlow" />
+        <logger level="INFO" doc:name="END - POST \v1.0\postSale" doc:id="5a586adf-5764-44fd-b139-9587f592d5f1" message="#[{&#xA; correlationId: vars.contextInfo.correlationId,&#xA; message: &quot;END - POST \v1.0\postSale&quot;&#xA;}]" />
+    </flow>
+</mule>

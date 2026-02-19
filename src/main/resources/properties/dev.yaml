@@ -1,0 +1,18 @@
+#Application info
+api:
+  env: "dev"
+  autodiscovery: "20747724"
+  name: "sys-hbooks"
+  version: "v1.0"
+  
+anypoint:
+  platform:
+    client_secret: "![mjFkq/Ee4q5di0BS4chmlBW/uiDLvo0gTPi10d0njIzmRYyZ9jyGgQ==]" 
+    client_id: "3ba4d0c7efe54c5db741a1f5ffae3653"
+    platform_base_uri: "https://anypoint.mulesoft.com/apiplatform"
+
+#SQL Connection
+sql:
+  username: "admin-lucky"
+  password: "![zwjmrJ8HuqT4kdUlkYntbA==]"
+  

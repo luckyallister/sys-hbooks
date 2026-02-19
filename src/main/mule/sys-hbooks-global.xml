@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:api-gateway="http://www.mulesoft.org/schema/mule/api-gateway" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:secure-properties="http://www.mulesoft.org/schema/mule/secure-properties" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation=" http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd  http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd  http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/api-gateway http://www.mulesoft.org/schema/mule/api-gateway/current/mule-api-gateway.xsd http://www.mulesoft.org/schema/mule/secure-properties http://www.mulesoft.org/schema/mule/secure-properties/current/mule-secure-properties.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+    <http:listener-config name="sys-hbooks-httpListenerConfig">
+        <http:listener-connection host="0.0.0.0" port="8081" />
+    </http:listener-config>
+    <apikit:config name="sys-hbooks-config" api="resource::db61a6a5-a6e1-4595-a2d3-8721d32be83d:sys-hbooks:1.0.4:raml:zip:sys-hbooks.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    <api-gateway:autodiscovery apiId="20747724" ignoreBasePath="true" doc:name="API Autodiscovery" doc:id="00afe443-5a5c-4786-868f-e022004842d3" flowRef="sys-hbooks-main" />
+    <secure-properties:config name="Secure_Properties_Config" doc:name="Secure Properties Config" doc:id="a81135b6-1d95-402d-82b7-0c32b7167f7d" file="properties/${mule.env}.yaml" key="${SECRET}">
+        <secure-properties:encrypt algorithm="Blowfish" />
+    </secure-properties:config>
+    <global-property doc:name="Global Property" doc:id="d424b1b9-b08a-4365-96af-2d558b440898" name="mule.env" value="dev" />
+    <global-property doc:name="Global Property" doc:id="dffe9671-acc4-41e7-9c94-20ca4d7a4e30" name="SECRET" value="P@SSW0RD" />
+    <db:config name="hb-server-Database_Config" doc:name="Database Config" doc:id="3890d87c-91c6-4c30-b6ec-ccda43902bf2">
+        <db:generic-connection url="jdbc:sqlserver://hbooks-server.database.windows.net:1433;database=hbooks-db;user=${secure::sql.username}@hbooks-server;password=${secure::sql.password};encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30;" driverClassName="com.microsoft.sqlserver.jdbc.SQLServerDriver" user="${secure::sql.username}" password="${secure::sql.password}" />
+    </db:config>
+    <error-handler name="sys-hbooks-globalError_Handler" doc:id="acffbe7c-9640-4f78-814e-396dbf7946d9">
+        <on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="6e9df5aa-45af-427c-9ed9-8a7575986f95" type="APIKIT:BAD_REQUEST">
+            <ee:transform doc:name="Transform Message" doc:id="35314e60-59f2-4a48-82cf-5ca82f9f0f8d">
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Bad request",
+	errorDescription: error.description
+}]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus"><![CDATA[400]]></ee:set-variable>
+                </ee:variables>
+            </ee:transform>
+        </on-error-propagate>
+        <on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="4125a6dc-4dc3-47ca-b53c-e16756b049f7" type="APIKIT:NOT_FOUND">
+            <ee:transform doc:name="Transform Message" doc:id="02a9dd53-ea15-432a-858f-a7d74a806102">
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Resource not found",
+	errorDescription: error.description default ""
+}]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus"><![CDATA[404]]></ee:set-variable>
+                </ee:variables>
+            </ee:transform>
+        </on-error-propagate>
+        <on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="9dff6c81-22a0-46d2-b1de-b154f8ad828a" type="APIKIT:METHOD_NOT_ALLOWED">
+            <ee:transform doc:name="Transform Message" doc:id="422b9a74-f436-4867-9fbd-8347bd8a3b2d">
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Method not allowed",
+	errorDescription: error.description default ""
+}]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus"><![CDATA[405]]></ee:set-variable>
+                </ee:variables>
+            </ee:transform>
+        </on-error-propagate>
+        <on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="8695d06d-60d8-49c0-bd42-2b1ca26bea3b" type="APIKIT:NOT_ACCEPTABLE">
+            <ee:transform doc:name="Transform Message" doc:id="23c593cc-1933-42a5-b520-3ce7f8e05f54">
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Not acceptable",
+	errorDescription: error.description default ""
+}]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus"><![CDATA[406]]></ee:set-variable>
+                </ee:variables>
+            </ee:transform>
+        </on-error-propagate>
+        <on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="fd355edb-e8e4-4aec-867d-ae71b84d52eb" type="APIKIT:UNSUPPORTED_MEDIA_TYPE">
+            <ee:transform doc:name="Transform Message" doc:id="317f91d2-0508-4816-af82-6a25f50e85b2">
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{	
+	message: "Unsupported media type",
+	errorDescription: error.description default ""
+}]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus"><![CDATA[415]]></ee:set-variable>
+                </ee:variables>
+            </ee:transform>
+        </on-error-propagate>
+        <on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="9a2ed76e-39ae-4e41-b3b5-ba98ce0fd7ba" type="APIKIT:NOT_IMPLEMENTED">
+            <ee:transform doc:name="Transform Message" doc:id="939c381c-e058-4acd-aa21-1a24f8ac6dd4">
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Not Implemented",
+	errorDescription: error.description default ""
+}]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus"><![CDATA[501]]></ee:set-variable>
+                </ee:variables>
+            </ee:transform>
+        </on-error-propagate>
+    </error-handler>
+</mule>

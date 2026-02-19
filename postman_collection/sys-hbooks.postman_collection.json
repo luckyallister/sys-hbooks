@@ -1,0 +1,137 @@
+{
+	"info": {
+		"_postman_id": "95c8621b-1542-4e1c-9e63-f28d7164f65c",
+		"name": "sys-hbooks",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "52505936",
+		"_collection_link": "https://lucky-allister-a3fada26-646124.postman.co/workspace/Lucky-Allister's-Workspace~f9b08b93-bd20-4e8c-8716-cee5c7787b19/collection/52505936-95c8621b-1542-4e1c-9e63-f28d7164f65c?action=share&source=collection_link&creator=52505936"
+	},
+	"item": [
+		{
+			"name": "POST Sales",
+			"request": {
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "password",
+							"value": "{{client_secret}}",
+							"type": "string"
+						},
+						{
+							"key": "username",
+							"value": "{{client_id}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"transactionId\": \"B10001\",\r\n  \"source\": \"Blue App\",\r\n  \"deliveryAddress\": \"5 St. Barangay 456, Manila\",\r\n  \"customerAge\": \"29\",\r\n  \"customerGender\": \"F\",\r\n  \"customerContact\": \"+639999999789\",\r\n  \"items\": [\r\n    {\r\n      \"itemId\": \"B10001-001\",\r\n      \"name\": \"The Chronicles of Narnia: Prince Caspian\",\r\n      \"price\": 1499,\r\n      \"quantity\": 1\r\n    },\r\n    {\r\n      \"itemId\": \"B10001-002\",\r\n      \"name\": \"Lord of the Rings: The Fellowship of the Ring\",\r\n      \"price\": 1899,\r\n      \"quantity\": 1\r\n    }\r\n  ],\r\n  \"totalAmount\": 3398,\r\n  \"paymentType\": \"Cash\",\r\n  \"transactionDate\": \"2025-09-30T10:00:00Z\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{sys_url_path}}//api/v1.0/postSales",
+					"host": [
+						"{{sys_url_path}}"
+					],
+					"path": [
+						"",
+						"api",
+						"v1.0",
+						"postSales"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "GET Sales",
+			"request": {
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "username",
+							"value": "{{client_id}}",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{client_secret}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [
+					{
+						"key": "x-correlation-id",
+						"value": "postman-{{$guid}}",
+						"type": "text"
+					}
+				],
+				"url": {
+					"raw": "{{sys_url_path}}//api/v1.0/getSales/:transactionId",
+					"host": [
+						"{{sys_url_path}}"
+					],
+					"path": [
+						"",
+						"api",
+						"v1.0",
+						"getSales",
+						":transactionId"
+					],
+					"variable": [
+						{
+							"key": "transactionId",
+							"value": "B10001"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "GET /about",
+			"request": {
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "password",
+							"value": "{{client_secret}}",
+							"type": "string"
+						},
+						{
+							"key": "username",
+							"value": "{{client_id}}",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{sys_url_path}}/api/v1.0/about",
+					"host": [
+						"{{sys_url_path}}"
+					],
+					"path": [
+						"api",
+						"v1.0",
+						"about"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}

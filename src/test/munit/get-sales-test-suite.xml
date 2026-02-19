@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:munit="http://www.mulesoft.org/schema/mule/munit" xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xsi:schemaLocation="
+		http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+		http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+		http://www.mulesoft.org/schema/mule/munit-tools  http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+	<munit:config name="get-sales-test-suite.xml" />
+	<munit:test name="get-sales-test-suite-sys-hbooks-withResults" doc:id="519c439c-1583-4d3e-abc8-cca3dddf9856" description="Test">
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Select from Sales" doc:id="5a667aeb-de52-4d16-98ff-d8cc6c66374f" processor="db:select">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Select from Sales" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="783dff5f-6be4-4803-83fb-dfe3341fdd2e" attributeName="doc:id" />
+					<munit-tools:with-attribute whereValue="hb-server-Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value="#[output application/json&#10;---&#10;readUrl('classpath://get_sales/sales-from-db.json')]" mediaType="application/json" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Mock when Select from Sales Items" doc:id="0d2d43fa-007b-45bb-945b-a15164ef3d4e" processor="db:select">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Select from Sales Items" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="5732a06f-a695-47a1-af71-e45198c51990" attributeName="doc:id" />
+					<munit-tools:with-attribute whereValue="hb-server-Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value="#[output application/json&#10;---&#10;readUrl('classpath://get_sales/sales-items-from-db.json')]" mediaType="application/json" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<set-variable value="B10001" doc:name="Set transactionId" doc:id="7b30edb8-37bd-4e59-bfbd-9f8b6c19f283" variableName="transactionId"/>
+			<flow-ref doc:name="Flow-ref to sys-hbooks-get-salesMainFlow" doc:id="99765fbf-6d01-4c4a-969e-1422d120c831" name="sys-hbooks-get-salesMainFlow"/>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-equals doc:name="Assert payload" doc:id="454d7048-745b-437a-9a78-99d27a2771ae" actual="#[payload]" expected="#[readUrl('classpath://get_sales/payload-not-empty.json')]" />
+		</munit:validation>
+	</munit:test>
+	<munit:test name="get-sales-test-suite-sys-hbooks-withNoResults" doc:id="06361abe-170b-4494-be40-849a772f7ff9" description="Test" >
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Select from Sales" doc:id="bb80846e-3ec1-4649-b179-3d3fb30f22fb" processor="db:select" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Select from Sales" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="783dff5f-6be4-4803-83fb-dfe3341fdd2e" attributeName="doc:id" />
+					<munit-tools:with-attribute whereValue="hb-server-Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value="#[output application/json&#10;---&#10;[]]" mediaType="application/json" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+			<munit-tools:mock-when doc:name="Mock when Select from Sales Items" doc:id="26351c27-fca9-451a-bb35-9d8869d408a1" processor="db:select" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Select from Sales Items" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="5732a06f-a695-47a1-af71-e45198c51990" attributeName="doc:id" />
+					<munit-tools:with-attribute whereValue="hb-server-Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value="#[output application/json&#10;---&#10;[]]" mediaType="application/json" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<set-variable value="B10002" doc:name="Set transactionId" doc:id="44cdd45c-7268-44e2-9598-a0409c86130c" variableName="transactionId" />
+			<flow-ref doc:name="Flow-ref to sys-hbooks-get-salesMainFlow" doc:id="447ec96f-6087-4720-b474-8c8e2e8c4992" name="sys-hbooks-get-salesMainFlow" />
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:assert-equals doc:name="Assert payload" doc:id="e42fa12c-0f4e-44a2-a3b5-08ca9f7c1f0c" actual="#[payload]" expected="#[{}]" />
+		</munit:validation>
+	</munit:test>
+	<munit:test name="get-sales-test-suite-sys-hbooks-errorFlow" doc:id="912b9887-a356-4dbf-8bc2-f67e1569418d" description="Test" >
+		<munit:behavior >
+			<munit-tools:mock-when doc:name="Select from Sales" doc:id="87583f4d-7d72-4abb-bae6-d3d08a5ac4cc" processor="db:select" >
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="Select from Sales" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="783dff5f-6be4-4803-83fb-dfe3341fdd2e" attributeName="doc:id" />
+					<munit-tools:with-attribute whereValue="hb-server-Database_Config" attributeName="config-ref" />
+				</munit-tools:with-attributes>
+				<munit-tools:then-return >
+					<munit-tools:payload value="#[output application/json&#10;---&#10;[]]" mediaType="application/json" />
+					<munit-tools:error typeId="MULE:EXPRESSION" />
+				</munit-tools:then-return>
+			</munit-tools:mock-when>
+		</munit:behavior>
+		<munit:execution >
+			<set-variable value="#[null]" doc:name="Set transactionId" doc:id="1bc1a684-e6b5-4f79-99c0-6086078f9eb9" variableName="transactionId" />
+			<try doc:name="Try" doc:id="42bb34a7-bce0-46ef-b5a5-f7900d45b4e4" >
+				<flow-ref doc:name="Flow-ref to sys-hbooks-get-salesMainFlow" doc:id="4ad9b697-37b5-46d9-86b8-d196ad4caec7" name="sys-hbooks-get-salesMainFlow" />
+				<error-handler >
+					<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="98b6e56e-a1d9-4fd3-ab5d-bfadb8909876" />
+				</error-handler>
+			</try>
+		</munit:execution>
+		<munit:validation >
+			<munit-tools:verify-call doc:name="Verify call ERROR: Log Message" doc:id="b238ad81-7fd2-4224-9be9-1f3dc447e877" processor="logger" atLeast="1">
+				<munit-tools:with-attributes >
+					<munit-tools:with-attribute whereValue="ERROR" attributeName="level" />
+					<munit-tools:with-attribute whereValue="ERROR: Log Message" attributeName="doc:name" />
+					<munit-tools:with-attribute whereValue="92541b96-1254-4980-94b0-d99347b0a321" attributeName="doc:id" />
+				</munit-tools:with-attributes>
+			</munit-tools:verify-call>
+		</munit:validation>
+	</munit:test>
+
+
+</mule>

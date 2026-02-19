@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
+	<flow name="sys-hbooks-aboutFlow" doc:id="d6b70e58-3629-4a9a-9d23-32a1daa80a98" >
+		<logger level="INFO" doc:name="START - sys-hbooks-aboutFlow" doc:id="c1d0ebab-0d2c-4e04-ba53-f5992b5eee14" message='#[{&#10;	correlationId: vars.contextInfo.correlationId,&#10;	message: "START - sys-hbooks-aboutFlow"&#10;}]' />
+		<try doc:name="Try" doc:id="e056c1d6-b63c-4503-8932-7a36184d0164" >
+			<db:select doc:name="Select from Sales" doc:id="083dedbe-491e-4d88-9a18-c937835719ed" config-ref="hb-server-Database_Config">
+			<db:sql><![CDATA[SELECT * FROM SALES]]></db:sql>
+		</db:select>
+			<set-variable value='#["OK"]' doc:name="Set sqlStatus" doc:id="5b2d7521-28ab-4c3b-870a-f7e0e8276803" variableName="sqlStatus"/>
+			<error-handler >
+				<on-error-continue enableNotifications="false" logException="true" doc:name="On Error Continue" doc:id="2bbbf39d-8f5b-48a0-90aa-020a859a56ff" >
+					<set-variable value='#["FAILED!"]' doc:name="Set sqlStatus" doc:id="40737303-8b3c-4437-8051-e14734bd50f3" variableName="sqlStatus" />
+				</on-error-continue>
+			</error-handler>
+		</try>
+		<ee:transform doc:name="Prepare payload" doc:id="34e7736d-cb9e-44a9-b32b-e5ceec3cb93d" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+ 	project: p('secure::api.name'),
+	description: "System layer for HBook Sales",
+	env: p('secure::api.env'),
+    muleVersion: mule.version,
+    sqlDb: vars.sqlStatus,
+    datetime: now() as String {format: "yyyy-MM-dd'T'HH:mm:ss"}
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="END - sys-hbooks-aboutFlow" doc:id="12effdd0-97c2-480c-b95e-631f20501506" message='#[{&#10;	correlationId: vars.contextInfo.correlationId,&#10;	message: "END - sys-hbooks-aboutFlow"&#10;}]' />
+	</flow>
+</mule>

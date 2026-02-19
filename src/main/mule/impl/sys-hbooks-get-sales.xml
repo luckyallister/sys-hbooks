@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
+
+	<flow name="sys-hbooks-get-salesMainFlow" doc:id="dd516e0d-4fd4-4f2a-af5e-9f7cc588b8fe" >
+		<logger level="INFO" doc:name="START - sys-hbooks-get-salesMainFlow" doc:id="61ddaf0b-1b76-49f9-a818-ce99f6c0fcf4" message='#[{&#10;	correlationId: vars.contextInfo.correlationId,&#10;	message: "START - sys-hbooks-get-salesMainFlow"&#10;}]' />
+		<flow-ref doc:name="sys-hbooks-get-salesSub_Flow" doc:id="03d25b9e-8444-46b0-9e3a-03bca5d69f24" name="sys-hbooks-get-salesSub_Flow" target="salesEntry"/>
+		<flow-ref doc:name="sys-hbooks-get-sales-itemsSub_Flow" doc:id="05c476e2-9f22-4ba0-9057-293c43d78b8b" name="sys-hbooks-get-sales-itemsSub_Flow" target="salesItems"/>
+		<choice doc:name="Choice Route 1: Confirm Sales Entry has value | Default: Set payload to empty object" doc:id="39d02a11-34d9-42f4-8128-fb4dd1cfbfcf" >
+			<when expression="#[sizeOf(vars.salesEntry) &gt; 0]">
+				<ee:transform doc:name="Prepare payload" doc:id="fb40e926-17c4-455e-8626-bad9fc544bfd">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+   salesEntry: vars.salesEntry,
+   salesItems: vars.salesItems
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+			</when>
+			<otherwise >
+				<ee:transform doc:name="Prepare payload" doc:id="eef4c8c8-3a0c-4926-b6e7-105dd0b9c675" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+		<logger level="INFO" doc:name="END - sys-hbooks-get-salesMainFlow" doc:id="154e2db8-c767-45cd-a748-4ed40468626e" message='#[{&#10;	correlationId: vars.contextInfo.correlationId,&#10;	message: "END - sys-hbooks-get-salesMainFlow"&#10;}]' />
+		<error-handler >
+			<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="07e35a67-e825-41e3-ac0a-f4f65a87690e" type="ANY">
+				<logger level="ERROR" doc:name="ERROR: Log Message" doc:id="92541b96-1254-4980-94b0-d99347b0a321" message='#[output application/json&#10;---&#10;{&#10;	message: error.errorMessage.payload default "An unexpected error occured: $(error.description)",&#10;	correlationId: vars.contextInfo.correlationId&#10;}]'/>
+				<set-payload value='#[output application/json&#10;---&#10;error.errorMessage.payload default "An unexpected error occured: $(error.description)"]' doc:name="Set Payload" doc:id="8bb0dfd0-ad0a-46de-9b59-e3f3fefb597d" />
+			</on-error-propagate>
+		</error-handler>
+	</flow>
+	<sub-flow name="sys-hbooks-get-salesSub_Flow" doc:id="657f4853-e2e5-424e-b4c2-55afa81566a3" >
+		<logger level="INFO" doc:name="START - sys-hbooks-get-salesSub_Flow" doc:id="d22647fa-d5b9-45ea-98a0-7f15f9e63b11" message='#[{&#10;	correlationId: vars.contextInfo.correlationId,&#10;	message: "START - sys-hbooks-get-salesSub_Flow"&#10;}]' />
+		<db:select doc:name="Select from Sales" doc:id="783dff5f-6be4-4803-83fb-dfe3341fdd2e" config-ref="hb-server-Database_Config">
+			<db:sql><![CDATA[Select * from Sales where transaction_id = :transactionId]]></db:sql>
+			<db:input-parameters><![CDATA[#[transactionId: vars.transactionId]]]></db:input-parameters>
+		</db:select>
+		<logger level="INFO" doc:name="END - sys-hbooks-get-salesSub_Flow" doc:id="0247ac88-e522-4a6c-98fb-cd67f246216b" message='#[{&#10;	correlationId: vars.contextInfo.correlationId,&#10;	message: "END - sys-hbooks-get-salesSub_Flow"&#10;}]' />
+	</sub-flow>
+	<sub-flow name="sys-hbooks-get-sales-itemsSub_Flow" doc:id="6b11c06f-cea4-42bc-a997-2a7db8a69692" >
+		<logger level="TRACE" doc:name="START - sys-hbooks-get-sales-itemsSub_Flow" doc:id="817d480f-7204-43c0-aee4-8f6405cfdc90" message='#[{&#10;	correlationId: vars.contextInfo.correlationId,&#10;	message: "START - sys-hbooks-get-sales-itemsSub_Flow"&#10;}]' />
+		<db:select doc:name="Select from Sales Items" doc:id="5732a06f-a695-47a1-af71-e45198c51990" config-ref="hb-server-Database_Config">
+			<db:sql><![CDATA[Select * from sales_items where transaction_id = :transactionId]]></db:sql>
+			<db:input-parameters><![CDATA[#[transactionId: vars.transactionId]]]></db:input-parameters>
+		</db:select>
+		<logger level="TRACE" doc:name="END - sys-hbooks-get-sales-itemsSub_Flow" doc:id="9f0c12c6-671b-4fc8-8dc5-510f92e91f8e" message='#[{&#10;	correlationId: vars.contextInfo.correlationId,&#10;	message: "END - sys-hbooks-get-sales-itemsSub_Flow"&#10;}]' />
+	</sub-flow>
+</mule>

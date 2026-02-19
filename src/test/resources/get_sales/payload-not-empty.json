@@ -1,0 +1,32 @@
+{
+  "salesEntry": [
+    {
+      "transaction_id": "B10001",
+      "source": "Blue App",
+      "customer_name": "Nicole Blue",
+      "delivery_address": "5 St. Barangay 456, Manila",
+      "customer_contact": "+639999999789",
+      "customer_age": 29,
+      "customer_gender": "F",
+      "total_amount": 3398,
+      "payment_type": "Cash",
+      "transaction_date": "2025-09-30T10:00:00"
+    }
+  ],
+  "salesItems": [
+    {
+      "item_id": "B10001-001",
+      "transaction_id": "B10001",
+      "product_name": "The Chronicles of Narnia: Prince Caspian",
+      "price": 1499,
+      "quantity": 1
+    },
+    {
+      "item_id": "B10001-002",
+      "transaction_id": "B10001",
+      "product_name": "Lord of the Rings: The Fellowship of the Ring",
+      "price": 1899,
+      "quantity": 1
+    }
+  ]
+}
